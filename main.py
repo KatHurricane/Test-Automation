@@ -22,6 +22,17 @@ for child in root.iter('test-script-reference'):
         file = file.replace('<br/', '')
 
     file_path.append(file)
-    
+
+number = 0
 for file in file_path:
-    print(file)
+    try:
+        print(number)
+        number += 1
+        with open(f'task/TestAutomation 4/{file}', 'r') as f:
+            for line in f:
+                if "Title" in line:
+                    print(line)
+                if "Setup" in line:
+                    print(line)
+    except FileNotFoundError, OSError:
+        pass
