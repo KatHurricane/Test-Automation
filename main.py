@@ -6,8 +6,7 @@ class XML():
     def __init__(self):
         #run file
         #python main.py 'xml file link'
-        self.xml_file = sys.argv[1]
-        print(self.xml_file)
+        self.xml_file = sys.argv[1] #--- what if not a file??? what if not .xml file? what if no file exist
         path_xml_file = Path(self.xml_file)
         with path_xml_file.open() as f:
             self.xml_data = f.read()
@@ -37,6 +36,7 @@ class XML():
 
     def write_to_XML(self, dictionary):
         for key, value in dictionary.items():
+            Path(f'task/xml_files').mkdir(parents=True, exist_ok=True)
             path_new_xml_file = Path(f'task/xml_files/{key.strip('\n')}.xml')
             path_new_xml_file.open('w').write(value)
 
@@ -57,7 +57,7 @@ if __name__ == "__main__":
     file_dictionary = dict()
     number = 0
     for file in file_path:
-        path_python_file = Path(f'task/TestAutomation 4/{file}')
+        path_python_file = Path(f'task/TestAutomation 4/{file}') #---- what if diferent path to file?
         protocol = str(xml.get_protocol(number))
         edited_protocol = protocol.replace("{'", "").replace("':", " -").replace(", '", " ").replace("'", '"').replace("}", "").replace(" - ", "=")
         try:
