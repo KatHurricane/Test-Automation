@@ -33,43 +33,44 @@ class XML(XMLFile):
                 return child.attrib
             line_number += 1
 
-    def write_to_XML(self, file_name, line, file):
-        child = self.get_protocol(line)
-        path_new_xml_file = Path(f'task/xml_files/{file_name}.xml') # for now only writing one line... not overwriting?
-        path_new_xml_file.write_text(f'''
-            <protocol {child}>
-               <test-script-reference>{file}</test-script-reference>
-            </protocol>
-        ''')
+    def write_to_XML(self, dictionary):
+        for key, value in dictionary.items():
+            path_new_xml_file = Path(f'task/xml_files/{key.strip('\n')}.xml')
+            path_new_xml_file.open('w').write(value)
 
-def adding_values_to_dictionary(dictionary, key, value, number):
+def adding_values_to_dictionary(dictionary, key, value, protocol):
+    text = f'''<protocol {protocol}>
+    <test-script-reference>{value}</test-script-reference>
+</protocol>
+'''
     if key in dictionary:
-        dictionary[key].append({number, value})
+        dictionary[key] += text
     else:
-        dictionary[key] = [{number, value}]
+        dictionary[key] = text
     return dictionary
 
 if __name__ == "__main__":
     xml = XML()
     file_path = xml.get_test_script_reference()
     file_dictionary = dict()
-
     number = 0
     for file in file_path:
-        # print(number)
-        number += 1
         path_python_file = Path(f'task/TestAutomation 4/{file}')
+        protocol = str(xml.get_protocol(number))
+        edited_protocol = protocol.replace("{'", "").replace("':", " -").replace(", '", " ").replace("'", '"').replace("}", "").replace(" - ", "=")
         try:
             with path_python_file.open() as f:
                 for line in f:
                     if "Title" in line and "Semi-automated" in line:
-                        adding_values_to_dictionary(file_dictionary, "semi-automated", file, number)
-                        # xml.write_to_XML("semi-automated", number, file)
+                        adding_values_to_dictionary(file_dictionary, "semi-automated", file, edited_protocol)
                         break
                     if "Setup:" in line:
                         file_name = line.lower().replace("setup:", "").replace(" (powerfail)", "").replace("-bibag", "").replace(" ", "")
-                        adding_values_to_dictionary(file_dictionary, file_name, file, number)
-                        # xml.write_to_XML(file_name, number, file)
+                        adding_values_to_dictionary(file_dictionary, file_name, file, edited_protocol)
                         break
         except FileNotFoundError, OSError:
-            adding_values_to_dictionary(file_dictionary, "unknown", file, number)
+            pass
+            adding_values_to_dictionary(file_dictionary, "unknown", file, edited_protocol)
+        number += 1
+    # print(file_dictionary)
+    xml.write_to_XML(file_dictionary)
