@@ -51,10 +51,16 @@ for file in file_path:
             for line in f:
                 if "Title" in line and "Semi-automated" in line:
                     print(line)
-                    xml.write_to_XML("Semi-automated", number, file)
+                    # xml.write_to_XML("semi-automated", number, file)
                     break
                 if "Setup" in line:
-                    print(line)
+                    line = line.replace("Setup:  ", "")
+                    line = line.replace(" (PowerFail)", "")
+                    line = line.replace("-bibag", "")
+                    file_name = line.lower() #why not working???
+                    print(file_name)
+                    xml.write_to_XML(file_name, number, file)
                     break
-    except FileNotFoundError, OSError:
-        pass
+    except FileNotFoundError:
+        #, OSError
+        print("--------")
