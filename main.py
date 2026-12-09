@@ -34,11 +34,11 @@ class XML():
                 return child.attrib
             line_number += 1
 
-    def write_to_XML(self, dictionary):
-        for key, value in dictionary.items():
-            Path(f'task/xml_files').mkdir(parents=True, exist_ok=True)
-            path_new_xml_file = Path(f'task/xml_files/{key.strip('\n')}.xml')
-            path_new_xml_file.open('w').write(value)
+def write_to_XML(dictionary):
+    for key, value in dictionary.items():
+        Path(f'task/xml_files').mkdir(parents=True, exist_ok=True)
+        path_new_xml_file = Path(f'task/xml_files/{key.strip('\n')}.xml')
+        path_new_xml_file.open('w').write(value)
 
 def adding_values_to_dictionary(dictionary, key, value, protocol):
     text = f'''<protocol {protocol}>
@@ -59,20 +59,24 @@ if __name__ == "__main__":
     for file in file_path:
         path_python_file = Path(f'task/TestAutomation 4/{file}') #---- what if diferent path to file?
         protocol = str(xml.get_protocol(number))
+        #replace this stuff V
         edited_protocol = protocol.replace("{'", "").replace("':", " -").replace(", '", " ").replace("'", '"').replace("}", "").replace(" - ", "=")
         try:
-            with path_python_file.open() as f:
-                for line in f:
-                    if "Title" in line and "Semi-automated" in line:
-                        adding_values_to_dictionary(file_dictionary, "semi-automated", file, edited_protocol)
-                        break
-                    if "Setup:" in line:
-                        file_name = line.lower().replace("setup:", "").replace(" (powerfail)", "").replace("-bibag", "").replace(" ", "")
-                        adding_values_to_dictionary(file_dictionary, file_name, file, edited_protocol)
-                        break
+            f = path_python_file.open()
         except FileNotFoundError:
-            #OSError
+            #OSError ---- should i keep/add this to except? 
             adding_values_to_dictionary(file_dictionary, "unknown", file, edited_protocol)
+        for line in f:
+            #------ separate
+            if "Title" in line and "Semi-automated" in line:
+                adding_values_to_dictionary(file_dictionary, "semi-automated", file, edited_protocol)
+                break
+            if "Setup:" in line:
+                file_name = line.lower().replace("setup:", "").replace(" (powerfail)", "").replace("-bibag", "").replace(" ", "")
+                adding_values_to_dictionary(file_dictionary, file_name, file, edited_protocol)
+                break
+            #------ to here
         number += 1
+    f.close() #is this correct place to close? 
     # print(file_dictionary)
-    xml.write_to_XML(file_dictionary)
+    write_to_XML(file_dictionary)
