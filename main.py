@@ -1,28 +1,30 @@
 import xml.etree.ElementTree as ET
+import sys
 from pathlib import Path
-from task.xml_file import XMLFile
 
-class XML(XMLFile):
+class XML():
     def __init__(self):
-        super().__init__()
+        #run file
+        #python main.py 'xml file link'
+        self.xml_file = sys.argv[1]
+        print(self.xml_file)
         path_xml_file = Path(self.xml_file)
         with path_xml_file.open() as f:
             self.xml_data = f.read()
         self.root = ET.fromstring(self.xml_data)
 
     def get_test_script_reference(self):
-        # xml.etree.ElementTree.ParseError: not well-formed (invalid token): line 1, column 4
         file_path = []
         for child in self.root.iter('test-script-reference'):
             #child.attrib
-            https_links = child.text #---
-            file = https_links[https_links.find('test_cases'):] #what if no test_cases
+            https_links = child.text #if 'test-script-reference' has no value it's empty?
+            file = https_links[https_links.find('test_cases'):]
 
-            #should i trim the last part of the link? -- there still posible places to edit...
             if not file.endswith(".py"):
-                file = file[:file.find('"')]
+                file = file[:file.find('" t')]
                 file = file.replace('<br/', '')
-
+                file = file.replace('/<span style="font-size: 10pt;line-height: 1.5;">', '')
+                file = file.replace('</span', '')
             file_path.append(file)
         return file_path
 
@@ -68,8 +70,8 @@ if __name__ == "__main__":
                         file_name = line.lower().replace("setup:", "").replace(" (powerfail)", "").replace("-bibag", "").replace(" ", "")
                         adding_values_to_dictionary(file_dictionary, file_name, file, edited_protocol)
                         break
-        except FileNotFoundError, OSError:
-            pass
+        except FileNotFoundError:
+            #OSError
             adding_values_to_dictionary(file_dictionary, "unknown", file, edited_protocol)
         number += 1
     # print(file_dictionary)
