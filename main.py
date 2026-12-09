@@ -1,4 +1,5 @@
 import xml.etree.ElementTree as ET
+from pathlib import Path
 from task.xml_file import XMLFile
 
 class XML(XMLFile):
@@ -13,11 +14,11 @@ class XML(XMLFile):
         file_path = []
         for child in self.root.iter('test-script-reference'):
             #child.attrib
-            https_links = child.text
-            file = https_links[https_links.find('test_cases'):]
+            https_links = child.text #---
+            file = https_links[https_links.find('test_cases'):] #what if no test_cases
 
             #should i trim the last part of the link?
-            if file[-1] != 'y':
+            if not file.endswith(".py"):
                 file = file[:file.find('"')]
                 file = file.replace('<br/', '')
 
@@ -34,33 +35,34 @@ class XML(XMLFile):
     def write_to_XML(self, file_name, line, file):
         child = self.get_protocol(line)
         with open(f'task/xml_files/{file_name}.xml', 'a', encoding='UTF-8') as f:
-            f.write(f'<protocol {child}>\n') #need to change here
-            f.write(f'   <test-script-reference>{file}</test-script-reference>\n')
-            f.write('</protocol>\n')
+            f.write(f'''
+            <protocol {child}>
+               <test-script-reference>{file}</test-script-reference>
+            </protocol>
+            ''')
 
+if __name__ == "__main__":
+    xml = XML()
+    file_path = xml.get_test_script_reference()
 
-xml = XML()
-file_path = xml.get_test_script_reference()
-
-number = 0
-for file in file_path:
-    try:
+    number = 0
+    for file in file_path:
         print(number)
         number += 1
-        with open(f'task/TestAutomation 4/{file}', 'r', encoding='UTF-8') as f:
-            for line in f:
-                if "Title" in line and "Semi-automated" in line:
-                    print(line)
-                    # xml.write_to_XML("semi-automated", number, file)
-                    break
-                if "Setup" in line:
-                    line = line.replace("Setup:  ", "")
-                    line = line.replace(" (PowerFail)", "")
-                    line = line.replace("-bibag", "")
-                    file_name = line.lower() #why not working???
-                    print(file_name)
-                    xml.write_to_XML(file_name, number, file)
-                    break
-    except FileNotFoundError:
-        #, OSError
-        print("--------")
+        try:
+            with open(f'task/TestAutomation 4/{file}', 'r', encoding='UTF-8') as f:
+                for line in f:
+                    if "Title" in line and "Semi-automated" in line:
+                        print(line)
+                        xml.write_to_XML("semi-automated", number, file)
+                        break
+                    if "Setup" in line:
+                        line = line.replace("Setup:  ", "")
+                        line = line.replace(" (PowerFail)", "")
+                        line = line.replace("-bibag", "")
+                        file_name = line.lower() #why not working???
+                        print(file_name)
+                        # xml.write_to_XML(file_name, number, file)
+                        break
+        except FileNotFoundError, OSError:
+            print("--------")
