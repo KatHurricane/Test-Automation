@@ -1,26 +1,27 @@
 import xml.etree.ElementTree as ET
+from xml.etree.ElementTree import Element
 import argparse
 from pathlib import Path
 
 
-def read_xml_file(xml_file):
-    path_xml_file = Path(xml_file)
-    with path_xml_file.open() as f:
-        xml_data = f.read()
-    root = ET.fromstring(xml_data)
-    return root
+def read_xml_file(xml_file: Path) -> Element[str]:
+    parsed = ET.parse(xml_file)
+    return parsed.getroot()
 
-def get_test_script_reference(root):
-    file_path = []
-    for child in root.iter("protocol"):
+def get_test_script_reference(root: Element[str]) -> list[list[str]]:
+    file_path: list[list[str]] = []
+    for child in root.iter('protocol'):
         protocol = child.attrib
         edited_protocol = ''
         for keys, values in protocol.items():
             edited_protocol += f'{keys}="{values}" '
 
-        https_links = child.find('test-script-reference').text
-        file = "".join(https_links.partition("test_cases")[1:])
-        if not file.endswith(".py"):
+        https_links = child.find('test-script-reference')
+        if https_links is None:
+            raise Exception ('No link provided') #---------------------- add a better text
+        https_path = https_links.text
+        file = "".join(https_path.partition("test_cases")[1:]) #??????
+        if not file.endswith('.py'):
             file = file.rsplit('" t')[0]
             file = file.replace('/<span style="font-size: 10pt;line-height: 1.5;">', '')
             file = file.rsplit('<')[0]
@@ -34,15 +35,13 @@ def adding_values_to_dictionary(dictionary, key, value, protocol):
         dictionary[key] = (protocol, value)
     return dictionary
 
-def sorting_values(f, file, file_dictionary, edited_protocol):
+def sorting_values(f):
     for line in f:
         if "Title" in line and "Semi-automated" in line:
-            adding_values_to_dictionary(file_dictionary, "semi-automated", file, edited_protocol)
-            break
+            return "semi-automated"
         if "Setup:" in line:
             file_name = line.lower().replace("setup:", "").replace(" (powerfail)", "").replace("-bibag", "").replace(" ", "")
-            adding_values_to_dictionary(file_dictionary, file_name, file, edited_protocol)
-            break
+            return file_name
 
 def write_to_XML(dictionary):
     for key, value in dictionary.items():
@@ -60,10 +59,11 @@ def write_to_XML(dictionary):
         f.close()
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("xml_file", help="Path to xml file")
-    parser.add_argument("path", help="Path from code to test folder")
+    parser = argparse.ArgumentParser(description='Program takes xml file and splits all test cases into smaller xml files')
+    parser.add_argument('--xml_file', type=Path, required=True, help='Path to xml file')
+    parser.add_argument('--path', type=Path, required=True, help='Path from code to test folder')
     args = parser.parse_args()
+    # parser.error('Type needs to be Path')
 
     root = read_xml_file(args.xml_file)
     file_path = get_test_script_reference(root)
@@ -71,14 +71,18 @@ if __name__ == "__main__":
     number = 0
 
     for protocol, file in file_path:
-        #f'task/TestAutomation 4/{file}'
-        path_python_file = Path(f'{args.path}{file}')
+        path_to_the_file = Path(file)
+        path_python_file = args.path / path_to_the_file
         try:
             f = path_python_file.open()
         except FileNotFoundError:
             #OSError ---- should i keep/add this to except? 
-            adding_values_to_dictionary(file_dictionary, "unknown", file, protocol)
-        sorting_values(f, file, file_dictionary, protocol)
+            #---- and print or something
+            setup = 'unknown'
+        else:
+            setup = sorting_values(f)        
+    
+        file_dictionary = adding_values_to_dictionary(file_dictionary, setup, file, protocol)
         number += 1
     
     f.close() 
