@@ -2,37 +2,38 @@ import xml.etree.ElementTree as ET
 import sys
 from pathlib import Path
 
-class XML():
-    def __init__(self):
-        #run file
-        #python main.py 'xml file link'
-        self.xml_file = sys.argv[1] #--- what if not a file??? what if not .xml file? what if no file exist
-        path_xml_file = Path(self.xml_file)
-        with path_xml_file.open() as f:
-            self.xml_data = f.read()
-        self.root = ET.fromstring(self.xml_data)
 
-    def get_test_script_reference(self):
-        file_path = []
-        for child in self.root.iter('test-script-reference'):
-            #child.attrib
-            https_links = child.text #if 'test-script-reference' has no value it's empty?
-            file = https_links[https_links.find('test_cases'):]
+def read_xml_file():
+    #run file
+    #python main.py 'xml file link'
+    xml_file = sys.argv[1] #--- what if not a file??? what if not .xml file? what if no file exist
+    path_xml_file = Path(xml_file)
+    with path_xml_file.open() as f:
+        xml_data = f.read()
+    root = ET.fromstring(xml_data)
+    return root
 
-            if not file.endswith(".py"):
-                file = file[:file.find('" t')]
-                file = file.replace('<br/', '')
-                file = file.replace('/<span style="font-size: 10pt;line-height: 1.5;">', '')
-                file = file.replace('</span', '')
-            file_path.append(file)
-        return file_path
+def get_test_script_reference(root):
+    file_path = []
+    for child in root.iter('test-script-reference'):
+        #child.attrib
+        https_links = child.text #if 'test-script-reference' has no value it's empty?
+        file = https_links[https_links.find('test_cases'):]
 
-    def get_protocol(self, line): #maybe this as well
-        line_number = 0
-        for child in self.root.iter("protocol"):
-            if line_number == line:
-                return child.attrib
-            line_number += 1
+        if not file.endswith(".py"):
+            file = file[:file.find('" t')]
+            file = file.replace('<br/', '')
+            file = file.replace('/<span style="font-size: 10pt;line-height: 1.5;">', '')
+            file = file.replace('</span', '')
+        file_path.append(file)
+    return file_path
+
+def get_protocol(root, line):
+    line_number = 0
+    for child in root.iter("protocol"):
+        if line_number == line:
+            return child.attrib
+        line_number += 1
 
 def write_to_XML(dictionary):
     for key, value in dictionary.items():
@@ -62,13 +63,13 @@ def adding_values_to_dictionary(dictionary, key, value, protocol):
     return dictionary
 
 if __name__ == "__main__":
-    xml = XML()
-    file_path = xml.get_test_script_reference()
+    root = read_xml_file()
+    file_path = get_test_script_reference(root)
     file_dictionary = dict()
     number = 0
     for file in file_path:
         path_python_file = Path(f'task/TestAutomation 4/{file}') #---- what if diferent path to file?
-        protocol = xml.get_protocol(number)
+        protocol = get_protocol(root, number)
         edited_protocol = ''
         for keys, values in protocol.items():
             edited_protocol += f'{keys}="{values}" '
