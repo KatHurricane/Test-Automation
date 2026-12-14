@@ -40,6 +40,16 @@ def write_to_XML(dictionary):
         path_new_xml_file = Path(f'task/xml_files/{key.strip('\n')}.xml')
         path_new_xml_file.open('w').write(value)
 
+def sorting_values(f, file, file_dictionary, edited_protocol):
+    for line in f:
+        if "Title" in line and "Semi-automated" in line:
+            adding_values_to_dictionary(file_dictionary, "semi-automated", file, edited_protocol)
+            break
+        if "Setup:" in line:
+            file_name = line.lower().replace("setup:", "").replace(" (powerfail)", "").replace("-bibag", "").replace(" ", "")
+            adding_values_to_dictionary(file_dictionary, file_name, file, edited_protocol)
+            break
+
 def adding_values_to_dictionary(dictionary, key, value, protocol):
     text = f'''<protocol {protocol}>
     <test-script-reference>{value}</test-script-reference>
@@ -58,25 +68,16 @@ if __name__ == "__main__":
     number = 0
     for file in file_path:
         path_python_file = Path(f'task/TestAutomation 4/{file}') #---- what if diferent path to file?
-        protocol = str(xml.get_protocol(number))
-        #replace this stuff V
-        edited_protocol = protocol.replace("{'", "").replace("':", " -").replace(", '", " ").replace("'", '"').replace("}", "").replace(" - ", "=")
+        protocol = xml.get_protocol(number)
+        edited_protocol = ''
+        for keys, values in protocol.items():
+            edited_protocol += f'{keys}="{values}" '
         try:
             f = path_python_file.open()
         except FileNotFoundError:
             #OSError ---- should i keep/add this to except? 
             adding_values_to_dictionary(file_dictionary, "unknown", file, edited_protocol)
-        for line in f:
-            #------ separate
-            if "Title" in line and "Semi-automated" in line:
-                adding_values_to_dictionary(file_dictionary, "semi-automated", file, edited_protocol)
-                break
-            if "Setup:" in line:
-                file_name = line.lower().replace("setup:", "").replace(" (powerfail)", "").replace("-bibag", "").replace(" ", "")
-                adding_values_to_dictionary(file_dictionary, file_name, file, edited_protocol)
-                break
-            #------ to here
+        sorting_values(f, file, file_dictionary, edited_protocol)
         number += 1
     f.close() #is this correct place to close? 
-    # print(file_dictionary)
     write_to_XML(file_dictionary)
