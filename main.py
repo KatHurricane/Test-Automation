@@ -19,12 +19,11 @@ def get_test_script_reference(root):
             edited_protocol += f'{keys}="{values}" '
 
         https_links = child.find('test-script-reference').text
-        file = https_links[https_links.find('test_cases'):]
+        file = "".join(https_links.partition("test_cases")[1:])
         if not file.endswith(".py"):
-            file = file[:file.find('" t')]
-            file = file.replace('<br/', '')
+            file = file.rsplit('" t')[0]
             file = file.replace('/<span style="font-size: 10pt;line-height: 1.5;">', '')
-            file = file.replace('</span', '')
+            file = file.rsplit('<')[0]
         file_path.append([edited_protocol, file])
     return file_path
 
