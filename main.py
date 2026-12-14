@@ -28,14 +28,10 @@ def get_test_script_reference(root):
     return file_path
 
 def adding_values_to_dictionary(dictionary, key, value, protocol):
-    text = f'''<protocol {protocol}>
-    <test-script-reference>{value}</test-script-reference>
-</protocol>
-'''
     if key in dictionary:
-        dictionary[key] += text
+        dictionary[key] += (protocol, value)
     else:
-        dictionary[key] = text
+        dictionary[key] = (protocol, value)
     return dictionary
 
 def sorting_values(f, file, file_dictionary, edited_protocol):
@@ -52,7 +48,16 @@ def write_to_XML(dictionary):
     for key, value in dictionary.items():
         Path(f'task/xml_files').mkdir(parents=True, exist_ok=True)
         path_new_xml_file = Path(f'task/xml_files/{key.strip('\n')}.xml')
-        path_new_xml_file.open('w').write(value)
+        f = path_new_xml_file.open('w')
+        for i in range(0, len(value)):
+            if i % 2 == 0:
+                f.write(f'<protocol {value[i]}>')
+            else:
+                 f.write(f'''
+    <test-script-reference>{value[i]}</test-script-reference>
+</protocol>
+''')
+        f.close()
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
