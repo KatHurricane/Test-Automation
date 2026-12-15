@@ -7,7 +7,7 @@ import _io
 from dataclasses import dataclass
 
 
-def read_xml_file(xml_file: Path) -> Element[str]:
+def read_xml_file(xml_file: str) -> Element[str]:
     parsed = ET.parse(xml_file)
     return parsed.getroot()
 
@@ -40,7 +40,6 @@ class ProtocolInfo:
 
 def add_values_to_dictionary(file_path_dictionary: dict[str, ProtocolInfo], key: str, file_path: str, protocol: str) -> dict[str, ProtocolInfo]:
     if key in file_path_dictionary:
-        print(type(ProtocolInfo(protocol=protocol, url=file_path)))
         file_path_dictionary[key] += [ProtocolInfo(protocol=protocol, url=file_path)]
     else:
         file_path_dictionary[key] = [ProtocolInfo(protocol=protocol, url=file_path)]
@@ -75,7 +74,6 @@ if __name__ == "__main__":
     args: argparse.Namespace = parser.parse_args()
     if not args.xml_file.endswith('.xml'):
         parser.error('provided --xml_file value is not a link to xml file')
-    print(type(args.path))
 
     root = read_xml_file(args.xml_file)
     file_path = get_protocol_test_script_reference(root)
