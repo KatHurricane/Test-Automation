@@ -1,14 +1,17 @@
+from ast import arg
 import xml.etree.ElementTree as ET
 from xml.etree.ElementTree import Element
 import argparse
 from pathlib import Path
+import _io
+from dataclasses import dataclass
 
 
 def read_xml_file(xml_file: Path) -> Element[str]:
     parsed = ET.parse(xml_file)
     return parsed.getroot()
 
-def get_test_script_reference(root: Element[str]) -> list[list[str]]:
+def get_protocol_test_script_reference(root: Element[str]) -> list[list[str]]:
     file_path: list[list[str]] = []
     for child in root.iter('protocol'):
         protocol = child.attrib
@@ -17,10 +20,12 @@ def get_test_script_reference(root: Element[str]) -> list[list[str]]:
             edited_protocol += f'{keys}="{values}" '
 
         https_links = child.find('test-script-reference')
-        if https_links is None:
-            raise Exception ('No link provided') #---------------------- add a better text
-        https_path = https_links.text
-        file = "".join(https_path.partition("test_cases")[1:]) #??????
+
+        https_path = https_links.text # ????????????????????
+        if https_path is None:
+            raise AttributeError('No link was provided') #---------------------- add a better text
+
+        file = "".join(https_path.partition("test_cases")[1:])
         if not file.endswith('.py'):
             file = file.rsplit('" t')[0]
             file = file.replace('/<span style="font-size: 10pt;line-height: 1.5;">', '')
@@ -28,47 +33,53 @@ def get_test_script_reference(root: Element[str]) -> list[list[str]]:
         file_path.append([edited_protocol, file])
     return file_path
 
-def adding_values_to_dictionary(dictionary, key, value, protocol):
-    if key in dictionary:
-        dictionary[key] += (protocol, value)
-    else:
-        dictionary[key] = (protocol, value)
-    return dictionary
+@dataclass
+class ProtocolInfo:
+    protocol:str
+    url:str
 
-def sorting_values(f):
+def add_values_to_dictionary(file_path_dictionary: dict[str, ProtocolInfo], key: str, file_path: str, protocol: str) -> dict[str, ProtocolInfo]:
+    if key in file_path_dictionary:
+        print(type(ProtocolInfo(protocol=protocol, url=file_path)))
+        file_path_dictionary[key] += [ProtocolInfo(protocol=protocol, url=file_path)]
+    else:
+        file_path_dictionary[key] = [ProtocolInfo(protocol=protocol, url=file_path)]
+    return file_path_dictionary
+
+def sort_file_by_setup(f: _io.TextIOWrapper) -> str:
     for line in f:
         if "Title" in line and "Semi-automated" in line:
             return "semi-automated"
         if "Setup:" in line:
             file_name = line.lower().replace("setup:", "").replace(" (powerfail)", "").replace("-bibag", "").replace(" ", "")
             return file_name
+    return 'unknown'
 
-def write_to_XML(dictionary):
-    for key, value in dictionary.items():
+def write_to_XML(file_path_dictionary: dict[str, ProtocolInfo]):
+    for key, value in file_path_dictionary.items():
         Path(f'task/xml_files').mkdir(parents=True, exist_ok=True)
         path_new_xml_file = Path(f'task/xml_files/{key.strip('\n')}.xml')
         f = path_new_xml_file.open('w')
-        for i in range(0, len(value)):
-            if i % 2 == 0:
-                f.write(f'<protocol {value[i]}>')
-            else:
-                 f.write(f'''
-    <test-script-reference>{value[i]}</test-script-reference>
-</protocol>
-''')
+        for info in value:
+            f.write(f'''
+            <protocol {info.protocol}>
+                <test-script-reference>{info.url}</test-script-reference>
+            </protocol>
+            ''')
         f.close()
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description='Program takes xml file and splits all test cases into smaller xml files')
-    parser.add_argument('--xml_file', type=Path, required=True, help='Path to xml file')
-    parser.add_argument('--path', type=Path, required=True, help='Path from code to test folder')
-    args = parser.parse_args()
-    # parser.error('Type needs to be Path')
+    parser.add_argument('--xml_file', required=True, help='Path to xml file')
+    parser.add_argument('--path', required=True, help='Path from code to test folder')
+    args: argparse.Namespace = parser.parse_args()
+    if not args.xml_file.endswith('.xml'):
+        parser.error('provided --xml_file value is not a link to xml file')
+    print(type(args.path))
 
     root = read_xml_file(args.xml_file)
-    file_path = get_test_script_reference(root)
-    file_dictionary = dict()
-    number = 0
+    file_path = get_protocol_test_script_reference(root)
+    file_path_dictionary: dict[str, ProtocolInfo] = dict()
 
     for protocol, file in file_path:
         path_to_the_file = Path(file)
@@ -80,10 +91,8 @@ if __name__ == "__main__":
             #---- and print or something
             setup = 'unknown'
         else:
-            setup = sorting_values(f)        
-    
-        file_dictionary = adding_values_to_dictionary(file_dictionary, setup, file, protocol)
-        number += 1
-    
-    f.close() 
-    write_to_XML(file_dictionary)
+            setup = sort_file_by_setup(f)  
+        file_path_dictionary = add_values_to_dictionary(file_path_dictionary, setup, file, protocol)    
+
+    f.close()
+    write_to_XML(file_path_dictionary)
