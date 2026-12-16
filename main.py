@@ -1,10 +1,10 @@
 import xml.etree.ElementTree as ET
 import argparse
-import _io
 from xml.etree.ElementTree import Element
 from pathlib import Path
 from dataclasses import dataclass
 from collections import defaultdict
+from typing import Iterator
 
 
 def read_xml_file(xml_file: Path) -> Element[str]:
@@ -13,7 +13,7 @@ def read_xml_file(xml_file: Path) -> Element[str]:
 
 def get_protocol_test_script_reference(root: Element[str]) -> list[list[str]]:
     protocol_info: list[list[str]] = []
-    for child in root.iter('protocol'):
+    for child in root.iter('protocol'): # add that counts -- Inumerate something. Add to error messages
         protocol = child.attrib
         protocol_attributes = ''
         for keys, values in protocol.items():
@@ -27,39 +27,34 @@ def get_protocol_test_script_reference(root: Element[str]) -> list[list[str]]:
         if https_path is None:
             raise AttributeError('No link was provided') #---------------------- add a better text
 
-        if 'test_cases' in https_path:
-            test_script_path = "".join(https_path.partition("test_cases")[1:])
-            if not test_script_path.endswith('.py'):
-                test_script_path = test_script_path.rsplit('" t')[0]
-                test_script_path = test_script_path.replace('/<span style="font-size: 10pt;line-height: 1.5;">', '')
-                test_script_path = test_script_path.rsplit('<')[0]
-            protocol_info.append([protocol_attributes, test_script_path])
-        else:
+        if 'test_cases' not in https_path:
             print(f'Test scripth path, does not have "test_cases" in link: {https_path}')
+            continue
+
+        test_script_path = "".join(https_path.partition("test_cases")[1:])
+        if not test_script_path.endswith('.py'):
+            test_script_path = test_script_path.rsplit('" t')[0]
+            test_script_path = test_script_path.replace('/<span style="font-size: 10pt;line-height: 1.5;">', '')
+            test_script_path = test_script_path.rsplit('<')[0]
+        protocol_info.append([protocol_attributes, test_script_path])
     return protocol_info
+
+def find_file_setup(f: Iterator[str]) -> str:
+    for line in f:
+        if "Title" in line and "Semi-automated" in line:
+            return "semi-automated"
+        if "Setup:" in line:
+            setup = line.lower()
+            setup = setup.replace("setup:", "")
+            setup = setup.split()[0]
+            setup = setup.replace("-bibag", "") # ????????? should i keep it this way? or make that any symbols (spcific) symbols split the name... maybe it's need to have a symbol...
+            return setup
+    return 'unknown'
 
 @dataclass
 class ProtocolInfo:
     protocol:str
     url:str
-
-def add_values_to_dictionary(protocols_by_setup: dict[str, list[ProtocolInfo]], key: str, file_path: str, protocol: str) -> dict[str, list[ProtocolInfo]]:
-    protocols_by_setup[key].append(ProtocolInfo(protocol=protocol, url=file_path))
-    return protocols_by_setup
-
-def find_file_by_setup(f: _io.TextIOWrapper) -> str:
-    for line in f:
-        if "Title" in line and "Semi-automated" in line:
-            return "semi-automated"
-        if "Setup:" in line:
-            file_name = line.lower()
-            file_name = file_name.replace("setup:", "")
-            file_name_list = file_name.split(" ")
-            while "" in file_name_list: file_name_list.remove("")
-            file_name = file_name_list[0]
-            file_name = file_name.replace("-bibag", "") # ????????? should i keep it this way? or make that any symbols (spcific) symbols split the name... maybe it's need to have a symbol...
-            return file_name
-    return 'unknown'
 
 def write_to_XML(protocols_by_setup: dict[str, list[ProtocolInfo]], output_dir: Path) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -74,6 +69,7 @@ def write_to_XML(protocols_by_setup: dict[str, list[ProtocolInfo]], output_dir: 
             ''')
         f.close()
     print(f'Files where created in directort: {output_dir}')
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description='Program takes xml file and splits all test cases into smaller xml files')
@@ -102,8 +98,8 @@ if __name__ == "__main__":
             print(f'Failed to open file with an error: {exp}')
             setup = 'unknown'
         else:
-            setup = find_file_by_setup(f)  
-        protocols_by_setup = add_values_to_dictionary(protocols_by_setup, setup, file_path, protocol)    
+            setup = find_file_setup(f) 
+            f.close()
+        protocols_by_setup[setup].append(ProtocolInfo(protocol=protocol, url=file_path))
 
-    f.close()
     write_to_XML(protocols_by_setup, args.output_dir)

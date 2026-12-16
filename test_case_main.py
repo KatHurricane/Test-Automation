@@ -1,4 +1,3 @@
-import io
 import pytest
 from main import get_protocol_test_script_reference
 import xml.etree.ElementTree as ET
@@ -21,6 +20,7 @@ def test_get_protocol_test_script_reference_correct() -> None:
     </ta-tool-export>'''
     parsed_snippet = ET.fromstring(xml_snippet)
     get_protocol_test_script_reference(parsed_snippet)
+    # add assert that checks output == idk
 
 def test_get_protocol_test_script_reference_with_no_values_in_test_script() -> None:
     xml_snippet = '''
@@ -36,9 +36,8 @@ def test_get_protocol_test_script_reference_with_no_values_in_test_script() -> N
         </dv-plan>
     </ta-tool-export>'''
     parsed_snippet = ET.fromstring(xml_snippet)
-    with pytest.raises(AttributeError) as expected:
+    with pytest.raises(AttributeError): #-- maybe the error type will change
         get_protocol_test_script_reference(parsed_snippet)
-    assert expected.type is AttributeError, 'Expected error is "AttributeError"'
 
 def test_get_protocol_test_script_reference_with_empty_protocol() -> None:
     xml_snippet = '''
@@ -53,9 +52,8 @@ def test_get_protocol_test_script_reference_with_empty_protocol() -> None:
         </dv-plan>
     </ta-tool-export>'''
     parsed_snippet = ET.fromstring(xml_snippet)
-    with pytest.raises(AttributeError) as expected:
+    with pytest.raises(AttributeError): #-- maybe the error type will change
         get_protocol_test_script_reference(parsed_snippet)
-    assert expected.type is AttributeError, 'Expected error is "AttributeError"'
 
 def test_get_protocol_test_script_reference_with_test_ca1ses() -> None:
     xml_snippet = '''
@@ -73,7 +71,3 @@ def test_get_protocol_test_script_reference_with_test_ca1ses() -> None:
     parsed_snippet = ET.fromstring(xml_snippet)
     result = get_protocol_test_script_reference(parsed_snippet)
     assert not result, 'Expected to get an empty list'
-
-
-f = io.StringIO("some initial text data")
-print(type(f))
