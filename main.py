@@ -11,12 +11,12 @@ def read_xml_file(xml_file: Path) -> Element[str]:
     return parsed.getroot()
 
 def get_protocol_test_script_reference(root: Element[str]) -> list[list[str]]:
-    file_path: list[list[str]] = []
+    protocol_info: list[list[str]] = []
     for child in root.iter('protocol'):
         protocol = child.attrib
-        edited_protocol = ''
+        protocol_attributes = ''
         for keys, values in protocol.items():
-            edited_protocol += f'{keys}="{values}" '
+            protocol_attributes += f'{keys}="{values}" '
 
         https_links = child.find('test-script-reference')
 
@@ -27,27 +27,27 @@ def get_protocol_test_script_reference(root: Element[str]) -> list[list[str]]:
         if https_path is None:
             raise AttributeError('No link was provided') #---------------------- add a better text
 
-        file = "".join(https_path.partition("test_cases")[1:])
-        if not file.endswith('.py'):
-            file = file.rsplit('" t')[0]
-            file = file.replace('/<span style="font-size: 10pt;line-height: 1.5;">', '')
-            file = file.rsplit('<')[0]
-        file_path.append([edited_protocol, file])
-    return file_path
+        test_script_path = "".join(https_path.partition("test_cases")[1:])
+        if not test_script_path.endswith('.py'):
+            test_script_path = test_script_path.rsplit('" t')[0]
+            test_script_path = test_script_path.replace('/<span style="font-size: 10pt;line-height: 1.5;">', '')
+            test_script_path = test_script_path.rsplit('<')[0]
+        protocol_info.append([protocol_attributes, test_script_path])
+    return protocol_info
 
 @dataclass
 class ProtocolInfo:
     protocol:str
     url:str
 
-def add_values_to_dictionary(file_path_dictionary: dict[str, list[ProtocolInfo]], key: str, file_path: str, protocol: str) -> dict[str, list[ProtocolInfo]]:
-    if key in file_path_dictionary:
-        file_path_dictionary[key] += [ProtocolInfo(protocol=protocol, url=file_path)]
+def add_values_to_dictionary(protocols_by_setup: dict[str, list[ProtocolInfo]], key: str, file_path: str, protocol: str) -> dict[str, list[ProtocolInfo]]:
+    if key in protocols_by_setup:
+        protocols_by_setup[key] += [ProtocolInfo(protocol=protocol, url=file_path)]
     else:
-        file_path_dictionary[key] = [ProtocolInfo(protocol=protocol, url=file_path)]#----- change
-    return file_path_dictionary#----- change
+        protocols_by_setup[key] = [ProtocolInfo(protocol=protocol, url=file_path)]#----- change
+    return protocols_by_setup#----- change
 
-def sort_file_by_setup(f: _io.TextIOWrapper) -> str:
+def find_file_by_setup(f: _io.TextIOWrapper) -> str:
     for line in f:
         if "Title" in line and "Semi-automated" in line:
             return "semi-automated"
@@ -60,9 +60,9 @@ def sort_file_by_setup(f: _io.TextIOWrapper) -> str:
             return file_name
     return 'unknown'
 
-def write_to_XML(file_path_dictionary: dict[str, list[ProtocolInfo]], output_dir: Path) -> None:
+def write_to_XML(protocols_by_setup: dict[str, list[ProtocolInfo]], output_dir: Path) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
-    for key, value in file_path_dictionary.items():
+    for key, value in protocols_by_setup.items():
         path_new_xml_file = Path(f'{output_dir}/{key.strip('\n')}.xml') #what happens if there two "\\" in path
         f = path_new_xml_file.open('w') 
         for info in value:
@@ -89,11 +89,11 @@ if __name__ == "__main__":
             parser.error('provided --path is not a link to directory')
 
     root = read_xml_file(xml_file)
-    file_path = get_protocol_test_script_reference(root)
-    file_path_dictionary: dict[str, list[ProtocolInfo]] = dict() #----- change
+    protocol_info = get_protocol_test_script_reference(root)
+    protocols_by_setup: dict[str, list[ProtocolInfo]] = dict() #----- change
 
-    for protocol, file in file_path:
-        path_to_the_file = Path(file)
+    for protocol, file_path in protocol_info:
+        path_to_the_file = Path(file_path)
         path_python_file = dir_path / path_to_the_file
         try:
             f = path_python_file.open()
@@ -101,8 +101,8 @@ if __name__ == "__main__":
             print(f'Failed to open file with an error: {exp}')
             setup = 'unknown'
         else:
-            setup = sort_file_by_setup(f)  
-        file_path_dictionary = add_values_to_dictionary(file_path_dictionary, setup, file, protocol)    
+            setup = find_file_by_setup(f)  
+        protocols_by_setup = add_values_to_dictionary(protocols_by_setup, setup, file_path, protocol)    
 
     f.close()
-    write_to_XML(file_path_dictionary, args.output_dir)
+    write_to_XML(protocols_by_setup, args.output_dir)
