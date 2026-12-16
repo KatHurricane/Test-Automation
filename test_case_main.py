@@ -1,12 +1,57 @@
-# import pytest
-from main import read_xml_file, get_protocol_test_script_reference
+import pytest
+from main import get_protocol_test_script_reference
+import xml.etree.ElementTree as ET
 
 
-def test_xml_file() -> None:
-    read_xml_file('task/DVeP_P0264_067_R3_Requalification_Automated 1.xml')
+# do i need assert if funstion only checks if code works with the snippet?
+#do i need this at all?
+def test_get_protocol_test_script_reference_correct() -> None:
+    xml_snippet = '''
+    <ta-tool-export>
+        <dv-plan project-id="Package2" id="P123">
+            <build-result>Package2:P123-12345</build-result>
+            <verification-loop>P123</verification-loop>
+            <protocols>
+                <protocol project-id="Package2" id="PR456">
+                    <test-script-reference>apps/trunk/test_automation/test_cases/EBM/BloodPump/test_bp_monitoring.py</test-script-reference>
+                </protocol>
+            </protocols>
+        </dv-plan>
+    </ta-tool-export>'''
+    parsed_snippet = ET.fromstring(xml_snippet)
+    get_protocol_test_script_reference(parsed_snippet)
 
-def test_none_value() -> None:
-    # def get_protocol_test_script_reference
-    # https_links if None?
-    # wait maybe https_path is None? 
-    pass
+def test_get_protocol_test_script_reference_with_no_values_in_test_script() -> None:
+    xml_snippet = '''
+    <ta-tool-export>
+        <dv-plan project-id="Package2" id="P123">
+            <build-result>Package2:P123-12345</build-result>
+            <verification-loop>P123</verification-loop>
+            <protocols>
+                <protocol project-id="Package2" id="PR456">
+                    <test-script-reference></test-script-reference>
+                </protocol>
+            </protocols>
+        </dv-plan>
+    </ta-tool-export>'''
+    parsed_snippet = ET.fromstring(xml_snippet)
+    with pytest.raises(AttributeError) as expected:
+        get_protocol_test_script_reference(parsed_snippet)
+    assert expected.type is AttributeError, 'Expected error is "AttributeError"'
+
+def test_get_protocol_test_script_reference_with_empty_protocol() -> None:
+    xml_snippet = '''
+    <ta-tool-export>
+        <dv-plan project-id="Package2" id="P123">
+            <build-result>Package2:P123-12345</build-result>
+            <verification-loop>P123</verification-loop>
+            <protocols>
+                <protocol project-id="Package2" id="PR456">
+                </protocol>
+            </protocols>
+        </dv-plan>
+    </ta-tool-export>'''
+    parsed_snippet = ET.fromstring(xml_snippet)
+    with pytest.raises(AttributeError) as expected:
+        get_protocol_test_script_reference(parsed_snippet)
+    assert expected.type is AttributeError, 'Expected error is "AttributeError"'

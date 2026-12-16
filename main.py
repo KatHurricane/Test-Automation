@@ -43,7 +43,7 @@ class ProtocolInfo:
 
 def add_values_to_dictionary(protocols_by_setup: dict[str, list[ProtocolInfo]], key: str, file_path: str, protocol: str) -> dict[str, list[ProtocolInfo]]:
     protocols_by_setup[key].append(ProtocolInfo(protocol=protocol, url=file_path))
-    return protocols_by_setup#----- change
+    return protocols_by_setup
 
 def find_file_by_setup(f: _io.TextIOWrapper) -> str:
     for line in f:
@@ -89,7 +89,7 @@ if __name__ == "__main__":
 
     root = read_xml_file(xml_file)
     protocol_info = get_protocol_test_script_reference(root)
-    protocols_by_setup: dict[str, list[ProtocolInfo]] = defaultdict(list) #----- change
+    protocols_by_setup: dict[str, list[ProtocolInfo]] = defaultdict(list)
 
     for protocol, file_path in protocol_info:
         path_to_the_file = Path(file_path)
