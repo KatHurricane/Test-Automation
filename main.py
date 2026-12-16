@@ -1,9 +1,10 @@
 import xml.etree.ElementTree as ET
-from xml.etree.ElementTree import Element
 import argparse
-from pathlib import Path
 import _io
+from xml.etree.ElementTree import Element
+from pathlib import Path
 from dataclasses import dataclass
+from collections import defaultdict
 
 
 def read_xml_file(xml_file: Path) -> Element[str]:
@@ -41,10 +42,7 @@ class ProtocolInfo:
     url:str
 
 def add_values_to_dictionary(protocols_by_setup: dict[str, list[ProtocolInfo]], key: str, file_path: str, protocol: str) -> dict[str, list[ProtocolInfo]]:
-    if key in protocols_by_setup:
-        protocols_by_setup[key] += [ProtocolInfo(protocol=protocol, url=file_path)]
-    else:
-        protocols_by_setup[key] = [ProtocolInfo(protocol=protocol, url=file_path)]#----- change
+    protocols_by_setup[key].append(ProtocolInfo(protocol=protocol, url=file_path))
     return protocols_by_setup#----- change
 
 def find_file_by_setup(f: _io.TextIOWrapper) -> str:
@@ -54,16 +52,17 @@ def find_file_by_setup(f: _io.TextIOWrapper) -> str:
         if "Setup:" in line:
             file_name = line.lower()
             file_name = file_name.replace("setup:", "")
-            file_name = file_name.replace(" (powerfail)", "") # -------------- change
-            file_name = file_name.replace("-bibag", "") # -------------- change
-            file_name = file_name.replace(" ", "") # -------------- maybe change
+            file_name_list = file_name.split(" ")
+            while "" in file_name_list: file_name_list.remove("")
+            file_name = file_name_list[0]
+            file_name = file_name.replace("-bibag", "") # ????????? should i keep it this way? or make that any symbols (spcific) symbols split the name... maybe it's need to have a symbol...
             return file_name
     return 'unknown'
 
 def write_to_XML(protocols_by_setup: dict[str, list[ProtocolInfo]], output_dir: Path) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     for key, value in protocols_by_setup.items():
-        path_new_xml_file = Path(f'{output_dir}/{key.strip('\n')}.xml') #what happens if there two "\\" in path
+        path_new_xml_file = Path(f'{output_dir}/{key.strip('\n')}.xml')
         f = path_new_xml_file.open('w') 
         for info in value:
             f.write(f'''
@@ -72,7 +71,7 @@ def write_to_XML(protocols_by_setup: dict[str, list[ProtocolInfo]], output_dir: 
             </protocol>
             ''')
         f.close()
-    print(f'Files where created in directort: {output_dir}')
+    print(f'Files where created in directort: .\{output_dir}')
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description='Program takes xml file and splits all test cases into smaller xml files')
@@ -90,7 +89,7 @@ if __name__ == "__main__":
 
     root = read_xml_file(xml_file)
     protocol_info = get_protocol_test_script_reference(root)
-    protocols_by_setup: dict[str, list[ProtocolInfo]] = dict() #----- change
+    protocols_by_setup: dict[str, list[ProtocolInfo]] = defaultdict(list) #----- change
 
     for protocol, file_path in protocol_info:
         path_to_the_file = Path(file_path)
