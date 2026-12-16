@@ -6,7 +6,7 @@ import _io
 from dataclasses import dataclass
 
 
-def read_xml_file(xml_file: str) -> Element[str]:
+def read_xml_file(xml_file: Path) -> Element[str]:
     parsed = ET.parse(xml_file)
     return parsed.getroot()
 
@@ -60,10 +60,10 @@ def sort_file_by_setup(f: _io.TextIOWrapper) -> str:
             return file_name
     return 'unknown'
 
-def write_to_XML(file_path_dictionary: dict[str, list[ProtocolInfo]]):
+def write_to_XML(file_path_dictionary: dict[str, list[ProtocolInfo]], output_dir: Path) -> None:
+    output_dir.mkdir(parents=True, exist_ok=True)
     for key, value in file_path_dictionary.items():
-        Path(f'task/xml_files').mkdir(parents=True, exist_ok=True) #----- change
-        path_new_xml_file = Path(f'task/xml_files/{key.strip('\n')}.xml') #----- change
+        path_new_xml_file = Path(f'{output_dir}/{key.strip('\n')}.xml') #what happens if there two "\\" in path
         f = path_new_xml_file.open('w') 
         for info in value:
             f.write(f'''
@@ -72,22 +72,29 @@ def write_to_XML(file_path_dictionary: dict[str, list[ProtocolInfo]]):
             </protocol>
             ''')
         f.close()
+    print(f'Files where created in directort: {output_dir}')
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description='Program takes xml file and splits all test cases into smaller xml files')
-    parser.add_argument('--xml_file', required=True, help='Path to xml file')
-    parser.add_argument('--path', required=True, help='Path from code to test folder')
+    parser.add_argument('--xml_file', type=Path, required=True, help='Path to xml file')
+    parser.add_argument('--path', type=Path, required=True, help='Path from code to test folder')
+    parser.add_argument('--output_dir', type=Path, default='task/xml_files', help='Path from where code is placed to where output will be generated')
     args: argparse.Namespace = parser.parse_args()
-    if not args.xml_file.endswith('.xml'): #----- change
-        parser.error('provided --xml_file value is not a link to xml file')
+    xml_file: Path = args.xml_file
+    dir_path: Path = args.path
 
-    root = read_xml_file(args.xml_file)
+    if xml_file.suffix != ".xml" or not xml_file.exists() or not xml_file.is_file():
+        parser.error('provided --xml_file value is not a link to xml file')
+    if not dir_path.exists() or not dir_path.is_dir():
+            parser.error('provided --path is not a link to directory')
+
+    root = read_xml_file(xml_file)
     file_path = get_protocol_test_script_reference(root)
     file_path_dictionary: dict[str, list[ProtocolInfo]] = dict() #----- change
 
     for protocol, file in file_path:
         path_to_the_file = Path(file)
-        path_python_file = args.path / path_to_the_file
+        path_python_file = dir_path / path_to_the_file
         try:
             f = path_python_file.open()
         except Exception as exp:
@@ -98,4 +105,4 @@ if __name__ == "__main__":
         file_path_dictionary = add_values_to_dictionary(file_path_dictionary, setup, file, protocol)    
 
     f.close()
-    write_to_XML(file_path_dictionary)
+    write_to_XML(file_path_dictionary, args.output_dir)
