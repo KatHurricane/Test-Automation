@@ -20,7 +20,6 @@ def get_protocol_test_script_reference(root: Element[str]) -> list[list[str]]:
             protocol_attributes += f'{keys}="{values}" '
 
         https_links = child.find('test-script-reference')
-
         if https_links is None:
             raise AttributeError('No test-script-reference atribute') #---------------------- add a better text
         https_path = https_links.text
@@ -28,12 +27,15 @@ def get_protocol_test_script_reference(root: Element[str]) -> list[list[str]]:
         if https_path is None:
             raise AttributeError('No link was provided') #---------------------- add a better text
 
-        test_script_path = "".join(https_path.partition("test_cases")[1:])
-        if not test_script_path.endswith('.py'):
-            test_script_path = test_script_path.rsplit('" t')[0]
-            test_script_path = test_script_path.replace('/<span style="font-size: 10pt;line-height: 1.5;">', '')
-            test_script_path = test_script_path.rsplit('<')[0]
-        protocol_info.append([protocol_attributes, test_script_path])
+        if 'test_cases' in https_path:
+            test_script_path = "".join(https_path.partition("test_cases")[1:])
+            if not test_script_path.endswith('.py'):
+                test_script_path = test_script_path.rsplit('" t')[0]
+                test_script_path = test_script_path.replace('/<span style="font-size: 10pt;line-height: 1.5;">', '')
+                test_script_path = test_script_path.rsplit('<')[0]
+            protocol_info.append([protocol_attributes, test_script_path])
+        else:
+            print(f'Test scripth path, does not have "test_cases" in link: {https_path}')
     return protocol_info
 
 @dataclass
@@ -71,7 +73,7 @@ def write_to_XML(protocols_by_setup: dict[str, list[ProtocolInfo]], output_dir: 
             </protocol>
             ''')
         f.close()
-    print(f'Files where created in directort: .\{output_dir}')
+    print(f'Files where created in directort: {output_dir}')
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description='Program takes xml file and splits all test cases into smaller xml files')
