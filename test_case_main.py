@@ -1,5 +1,5 @@
 import pytest
-from main import get_protocol_test_script_reference
+from main import ProtocolError, get_protocol_test_script_reference
 import xml.etree.ElementTree as ET
 
 
@@ -36,7 +36,7 @@ def test_get_protocol_test_script_reference_with_no_values_in_test_script() -> N
         </dv-plan>
     </ta-tool-export>'''
     parsed_snippet = ET.fromstring(xml_snippet)
-    with pytest.raises(AttributeError): #-- maybe the error type will change
+    with pytest.raises(ProtocolError): #-- maybe the error type will change
         get_protocol_test_script_reference(parsed_snippet)
 
 def test_get_protocol_test_script_reference_with_empty_protocol() -> None:
@@ -52,7 +52,7 @@ def test_get_protocol_test_script_reference_with_empty_protocol() -> None:
         </dv-plan>
     </ta-tool-export>'''
     parsed_snippet = ET.fromstring(xml_snippet)
-    with pytest.raises(AttributeError): #-- maybe the error type will change
+    with pytest.raises(ProtocolError): #-- maybe the error type will change
         get_protocol_test_script_reference(parsed_snippet)
 
 def test_get_protocol_test_script_reference_with_test_ca1ses() -> None:

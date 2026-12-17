@@ -7,13 +7,16 @@ from collections import defaultdict
 from typing import Iterator
 
 
+class ProtocolError(Exception):
+    '''Error related to xml files and protocols'''
+
 def read_xml_file(xml_file: Path) -> Element[str]:
     parsed = ET.parse(xml_file)
     return parsed.getroot()
 
 def get_protocol_test_script_reference(root: Element[str]) -> list[list[str]]:
     protocol_info: list[list[str]] = []
-    for child in root.iter('protocol'): # add that counts -- Inumerate something. Add to error messages
+    for i, child in enumerate(root.iter('protocol')): # add that counts -- Inumerate something. Add to error messages
         protocol = child.attrib
         protocol_attributes = ''
         for keys, values in protocol.items():
@@ -21,17 +24,18 @@ def get_protocol_test_script_reference(root: Element[str]) -> list[list[str]]:
 
         https_links = child.find('test-script-reference')
         if https_links is None:
-            raise AttributeError('No test-script-reference atribute') #---------------------- add a better text
+            raise ProtocolError(f'No test-script-reference atribute in protocol: {i}')
         https_path = https_links.text
 
         if https_path is None:
-            raise AttributeError('No link was provided') #---------------------- add a better text
+            raise ProtocolError(f'No link was provided in test-script-reference: {i}')
 
-        if 'test_cases' not in https_path:
-            print(f'Test scripth path, does not have "test_cases" in link: {https_path}')
+        separator = 'test_cases'
+        if separator not in https_path:
+            print(f'Test scripth path, does not have "{separator}" in link: {https_path}')
             continue
 
-        test_script_path = "".join(https_path.partition("test_cases")[1:])
+        test_script_path = ''.join(https_path.partition(separator)[1:])
         if not test_script_path.endswith('.py'):
             test_script_path = test_script_path.rsplit('" t')[0]
             test_script_path = test_script_path.replace('/<span style="font-size: 10pt;line-height: 1.5;">', '')
@@ -41,13 +45,13 @@ def get_protocol_test_script_reference(root: Element[str]) -> list[list[str]]:
 
 def find_file_setup(f: Iterator[str]) -> str:
     for line in f:
-        if "Title" in line and "Semi-automated" in line:
-            return "semi-automated"
-        if "Setup:" in line:
+        if 'Title' in line and 'Semi-automated' in line:
+            return 'semi-automated'
+        if 'Setup:' in line:
             setup = line.lower()
-            setup = setup.replace("setup:", "")
+            setup = setup.replace('setup:', '')
             setup = setup.split()[0]
-            setup = setup.replace("-bibag", "") # ????????? should i keep it this way? or make that any symbols (spcific) symbols split the name... maybe it's need to have a symbol...
+            setup = setup.replace('-bibag', '') # ????????? should i keep it this way?
             return setup
     return 'unknown'
 
@@ -71,7 +75,7 @@ def write_to_XML(protocols_by_setup: dict[str, list[ProtocolInfo]], output_dir: 
     print(f'Files where created in directort: {output_dir}')
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Program takes xml file and splits all test cases into smaller xml files')
     parser.add_argument('--xml_file', type=Path, required=True, help='Path to xml file')
     parser.add_argument('--path', type=Path, required=True, help='Path from code to test folder')
@@ -80,7 +84,7 @@ if __name__ == "__main__":
     xml_file: Path = args.xml_file
     dir_path: Path = args.path
 
-    if xml_file.suffix != ".xml" or not xml_file.exists() or not xml_file.is_file():
+    if xml_file.suffix != '.xml' or not xml_file.exists() or not xml_file.is_file():
         parser.error('provided --xml_file value is not a link to xml file')
     if not dir_path.exists() or not dir_path.is_dir():
             parser.error('provided --path is not a link to directory')
