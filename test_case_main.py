@@ -1,10 +1,9 @@
 import pytest
-from main import ProtocolError, get_protocol_test_script_reference
 import xml.etree.ElementTree as ET
+from main import ProtocolError, get_protocol_test_script_reference, find_file_setup, write_to_XML
+from typing import Iterator
 
 
-# do i need assert if funstion only checks if code works with the snippet?
-#do i need this at all?
 def test_get_protocol_test_script_reference_correct() -> None:
     xml_snippet = '''
     <ta-tool-export>
@@ -19,8 +18,9 @@ def test_get_protocol_test_script_reference_correct() -> None:
         </dv-plan>
     </ta-tool-export>'''
     parsed_snippet = ET.fromstring(xml_snippet)
-    get_protocol_test_script_reference(parsed_snippet)
-    # add assert that checks output == idk
+    protocol_info = get_protocol_test_script_reference(parsed_snippet)
+    expected_result = [['project-id="Package2" id="PR456" ', 'test_cases/EBM/BloodPump/test_bp_monitoring.py']]
+    assert protocol_info == expected_result, f'Expected to get: {expected_result}'
 
 def test_get_protocol_test_script_reference_with_no_values_in_test_script() -> None:
     xml_snippet = '''
@@ -36,7 +36,7 @@ def test_get_protocol_test_script_reference_with_no_values_in_test_script() -> N
         </dv-plan>
     </ta-tool-export>'''
     parsed_snippet = ET.fromstring(xml_snippet)
-    with pytest.raises(ProtocolError): #-- maybe the error type will change
+    with pytest.raises(ProtocolError):
         get_protocol_test_script_reference(parsed_snippet)
 
 def test_get_protocol_test_script_reference_with_empty_protocol() -> None:
@@ -52,7 +52,7 @@ def test_get_protocol_test_script_reference_with_empty_protocol() -> None:
         </dv-plan>
     </ta-tool-export>'''
     parsed_snippet = ET.fromstring(xml_snippet)
-    with pytest.raises(ProtocolError): #-- maybe the error type will change
+    with pytest.raises(ProtocolError):
         get_protocol_test_script_reference(parsed_snippet)
 
 def test_get_protocol_test_script_reference_with_test_ca1ses() -> None:
@@ -69,5 +69,36 @@ def test_get_protocol_test_script_reference_with_test_ca1ses() -> None:
         </dv-plan>
     </ta-tool-export>'''
     parsed_snippet = ET.fromstring(xml_snippet)
-    result = get_protocol_test_script_reference(parsed_snippet)
-    assert not result, 'Expected to get an empty list'
+    expected_result = get_protocol_test_script_reference(parsed_snippet)
+    assert not expected_result, 'Expected to get an empty list'
+
+#should i have some kinda seperator for diferent function tests?
+def test_find_file_setup_semi_automated() -> None:
+    python_file_snippet = ['text text', 'setup code', 'title Title Semi-automated']
+    iterated_snipped = iter(python_file_snippet)
+    setup = find_file_setup(iterated_snipped)
+    expected_result = 'semi-automated'
+    assert setup == expected_result, f'Expected to get {expected_result}'
+
+def test_find_file_setup_semi_automated_uppercase() -> None:
+    python_file_snippet = ['text text', 'setup code', 'TITLE TITLE Semi-auTOMAted']
+    iterated_snipped = iter(python_file_snippet)
+    setup = find_file_setup(iterated_snipped)
+    expected_result = 'semi-automated'
+    assert setup == expected_result, f'Expected to get {expected_result}'
+
+def test_find_file_setup_unknown() -> None:
+    python_file_snippet = ['text text', 'setup code', 'TITLE TITLE']
+    iterated_snipped = iter(python_file_snippet)
+    setup = find_file_setup(iterated_snipped)
+    expected_result = 'unknown'
+    assert setup == expected_result, f'Expected to get {expected_result}'
+
+def test_find_file_setup_setup() -> None:
+    python_file_snippet = ['text text', 'setup: code', 'TITLE TITLE']
+    iterated_snipped = iter(python_file_snippet)
+    setup = find_file_setup(iterated_snipped)
+    expected_result = 'code'
+    assert setup == expected_result, f'Expected to get {expected_result}'
+# more stuff similar to -bibag.... but also what if it's supposed to be like that? 
+#what if first line is setup:... next is semi-automated? does it supposed to go to setup?

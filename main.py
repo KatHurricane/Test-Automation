@@ -5,7 +5,7 @@ from pathlib import Path
 from dataclasses import dataclass
 from collections import defaultdict
 from typing import Iterator
-
+# is there a good way to sort all imports?
 
 class ProtocolError(Exception):
     '''Error related to xml files and protocols'''
@@ -45,11 +45,11 @@ def get_protocol_test_script_reference(root: Element[str]) -> list[list[str]]:
 
 def find_file_setup(f: Iterator[str]) -> str:
     for line in f:
-        if 'Title' in line and 'Semi-automated' in line:
+        line = line.lower()
+        if 'title' in line and 'semi-automated' in line:
             return 'semi-automated'
-        if 'Setup:' in line:
-            setup = line.lower()
-            setup = setup.replace('setup:', '')
+        if 'setup:' in line:
+            setup = line.replace('setup:', '')
             setup = setup.split()[0]
             setup = setup.replace('-bibag', '') # ????????? should i keep it this way?
             return setup
