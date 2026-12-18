@@ -40,10 +40,10 @@ def get_protocol_test_script_reference(root: Element[str]) -> list[list[str]]:
             test_script_path = test_script_path.rsplit('" t')[0]
             test_script_path = test_script_path.replace('/<span style="font-size: 10pt;line-height: 1.5;">', '')
             test_script_path = test_script_path.rsplit('<')[0]
-        protocol_info.append([protocol_attributes, test_script_path])
+        protocol_info.append([protocol_attributes, test_script_path, https_path])
     return protocol_info
 
-def xml_information(root: Element[str]):
+def xml_information(root: Element[str]) -> str:
     xml_info = ET.tostring(root, encoding='utf8').decode('utf8')
     print(type(xml_info))
     xml_info_snippet = ''
@@ -108,7 +108,7 @@ if __name__ == '__main__':
     xml_info = xml_information(root)
     protocols_by_setup: dict[str, list[ProtocolInfo]] = defaultdict(list)
 
-    for protocol, file_path in protocol_info:
+    for protocol, file_path, original_path in protocol_info:
         path_to_the_file = Path(file_path)
         path_python_file = dir_path / path_to_the_file
         try:
@@ -119,6 +119,6 @@ if __name__ == '__main__':
         else:
             setup = find_file_setup(f) 
             f.close()
-        protocols_by_setup[setup].append(ProtocolInfo(protocol=protocol, url=file_path))
+        protocols_by_setup[setup].append(ProtocolInfo(protocol=protocol, url=original_path))
 
     write_to_xml(protocols_by_setup, args.output_dir, xml_info)

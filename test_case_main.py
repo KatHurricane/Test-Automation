@@ -19,7 +19,7 @@ def test_get_protocol_test_script_reference_correct() -> None:
     </ta-tool-export>'''
     parsed_snippet = ET.fromstring(xml_snippet)
     protocol_info = get_protocol_test_script_reference(parsed_snippet)
-    expected_result = [['project-id="Package2" id="PR456" ', 'test_cases/EBM/BloodPump/test_bp_monitoring.py']]
+    expected_result = [['project-id="Package2" id="PR456" ', 'test_cases/EBM/BloodPump/test_bp_monitoring.py', 'apps/trunk/test_automation/test_cases/EBM/BloodPump/test_bp_monitoring.py']]
     assert protocol_info == expected_result, f'Expected to get: {expected_result}'
 
 def test_get_protocol_test_script_reference_with_no_values_in_test_script() -> None:
@@ -108,11 +108,15 @@ def test_write_to_xml() -> None: #need to fix test
     protocols_by_setup: dict[str, list[ProtocolInfo]] = defaultdict(list)
     protocols_by_setup['test'].append(ProtocolInfo(protocol='test_123', url='link_123'))
     test_path: Path = Path('test')
-    write_to_xml(protocols_by_setup, test_path)
+    xml_info = "<?xml version='1.0' encoding='utf8'?>"
+    write_to_xml(protocols_by_setup, test_path, xml_info)
     expected_file_path: Path = Path('test/test.xml')
-    expected_result = '''
+    expected_result = '''<?xml version='1.0' encoding='utf8'?>
             <protocol test_123>
                 <test-script-reference>link_123</test-script-reference>
-            </protocol>'''
+            </protocol>
+        </protocols>
+    </dv-plan>
+</ta-tool-export>'''
     
     assert expected_file_path.open('r').read() == expected_result, 'Output was inccorect'
