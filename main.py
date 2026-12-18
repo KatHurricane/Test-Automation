@@ -43,6 +43,16 @@ def get_protocol_test_script_reference(root: Element[str]) -> list[list[str]]:
         protocol_info.append([protocol_attributes, test_script_path])
     return protocol_info
 
+def xml_information(root: Element[str]):
+    xml_info = ET.tostring(root, encoding='utf8').decode('utf8')
+    print(type(xml_info))
+    xml_info_snippet = ''
+    for letter in xml_info:
+        xml_info_snippet += letter
+        if '<protocols>' in xml_info_snippet:
+            break
+    return xml_info_snippet
+        
 def find_file_setup(f: Iterator[str]) -> str:
     for line in f:
         line = line.lower()
@@ -60,17 +70,21 @@ class ProtocolInfo:
     protocol:str
     url:str
 
-def write_to_XML(protocols_by_setup: dict[str, list[ProtocolInfo]], output_dir: Path) -> None:
+def write_to_xml(protocols_by_setup: dict[str, list[ProtocolInfo]], output_dir: Path, xml_info) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     for key, value in protocols_by_setup.items():
         path_new_xml_file = Path(f'{output_dir}/{key.strip('\n')}.xml')
-        f = path_new_xml_file.open('w') 
+        f = path_new_xml_file.open('w')
+        f.write(xml_info)
         for info in value:
             f.write(f'''
             <protocol {info.protocol}>
                 <test-script-reference>{info.url}</test-script-reference>
-            </protocol>
-            ''')
+            </protocol>''')
+        f.write('''
+        </protocols>
+    </dv-plan>
+</ta-tool-export>''')
         f.close()
     print(f'Files where created in directort: {output_dir}')
 
@@ -91,6 +105,7 @@ if __name__ == '__main__':
 
     root = read_xml_file(xml_file)
     protocol_info = get_protocol_test_script_reference(root)
+    xml_info = xml_information(root)
     protocols_by_setup: dict[str, list[ProtocolInfo]] = defaultdict(list)
 
     for protocol, file_path in protocol_info:
@@ -106,4 +121,4 @@ if __name__ == '__main__':
             f.close()
         protocols_by_setup[setup].append(ProtocolInfo(protocol=protocol, url=file_path))
 
-    write_to_XML(protocols_by_setup, args.output_dir)
+    write_to_xml(protocols_by_setup, args.output_dir, xml_info)

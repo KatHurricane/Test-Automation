@@ -1,6 +1,6 @@
 import pytest
 import xml.etree.ElementTree as ET
-from main import ProtocolError, get_protocol_test_script_reference, find_file_setup, write_to_XML, ProtocolInfo
+from main import ProtocolError, get_protocol_test_script_reference, find_file_setup, write_to_xml, ProtocolInfo
 from collections import defaultdict
 from pathlib import Path
 
@@ -103,17 +103,16 @@ def test_find_file_setup_setup() -> None:
 # more stuff similar to -bibag.... but also what if it's supposed to be like that? 
 #what if first line is setup:... next is semi-automated? does it supposed to go to setup?
 
-def test_write_to_XML() -> None:
+def test_write_to_xml() -> None: #need to fix test
     #'test\\test.xml ????? in the main.py
     protocols_by_setup: dict[str, list[ProtocolInfo]] = defaultdict(list)
     protocols_by_setup['test'].append(ProtocolInfo(protocol='test_123', url='link_123'))
     test_path: Path = Path('test')
-    write_to_XML(protocols_by_setup, test_path)
+    write_to_xml(protocols_by_setup, test_path)
     expected_file_path: Path = Path('test/test.xml')
     expected_result = '''
             <protocol test_123>
                 <test-script-reference>link_123</test-script-reference>
-            </protocol>
-            '''
+            </protocol>'''
     
     assert expected_file_path.open('r').read() == expected_result, 'Output was inccorect'
