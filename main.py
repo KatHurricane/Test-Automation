@@ -5,7 +5,7 @@ from pathlib import Path
 from dataclasses import dataclass
 from collections import defaultdict
 from typing import Iterator
-# is there a good way to sort all imports?
+
 
 class ProtocolError(Exception):
     '''Error related to xml files and protocols'''
@@ -43,7 +43,7 @@ def get_protocol_test_script_reference(root: Element[str]) -> list[list[str]]:
         protocol_info.append([protocol_attributes, test_script_path, https_path])
     return protocol_info
 
-def xml_information(root: Element[str]) -> str:
+def get_xml_information(root: Element[str]) -> str:
     xml_info = ET.tostring(root, encoding='utf8').decode('utf8')
     print(type(xml_info))
     xml_info_snippet = ''
@@ -61,7 +61,7 @@ def find_file_setup(f: Iterator[str]) -> str:
         if 'setup:' in line:
             setup = line.replace('setup:', '')
             setup = setup.split()[0]
-            setup = setup.replace('-bibag', '') # ????????? should i keep it this way?
+            setup = setup.replace('-bibag', '')
             return setup
     return 'unknown'
 
@@ -72,11 +72,11 @@ class ProtocolInfo:
 
 def write_to_xml(protocols_by_setup: dict[str, list[ProtocolInfo]], output_dir: Path, xml_info) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
-    for key, value in protocols_by_setup.items():
-        path_new_xml_file = Path(f'{output_dir}/{key.strip('\n')}.xml')
+    for setup, protocol in protocols_by_setup.items():
+        path_new_xml_file = Path(f'{output_dir}/{setup.strip('\n')}.xml')
         f = path_new_xml_file.open('w')
         f.write(xml_info)
-        for info in value:
+        for info in protocol:
             f.write(f'''
             <protocol {info.protocol}>
                 <test-script-reference>{info.url}</test-script-reference>
@@ -105,7 +105,7 @@ if __name__ == '__main__':
 
     root = read_xml_file(xml_file)
     protocol_info = get_protocol_test_script_reference(root)
-    xml_info = xml_information(root)
+    xml_info = get_xml_information(root)
     protocols_by_setup: dict[str, list[ProtocolInfo]] = defaultdict(list)
 
     for protocol, file_path, original_path in protocol_info:

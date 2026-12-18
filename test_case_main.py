@@ -4,6 +4,7 @@ from main import ProtocolError, get_protocol_test_script_reference, find_file_se
 from collections import defaultdict
 from pathlib import Path
 
+
 def test_get_protocol_test_script_reference_correct() -> None:
     xml_snippet = '''
     <ta-tool-export>
@@ -55,7 +56,7 @@ def test_get_protocol_test_script_reference_with_empty_protocol() -> None:
     with pytest.raises(ProtocolError):
         get_protocol_test_script_reference(parsed_snippet)
 
-def test_get_protocol_test_script_reference_with_test_ca1ses() -> None:
+def test_get_protocol_test_script_reference_modified_link() -> None:
     xml_snippet = '''
     <ta-tool-export>
         <dv-plan project-id="Package2" id="P123">
@@ -74,33 +75,67 @@ def test_get_protocol_test_script_reference_with_test_ca1ses() -> None:
 
 #should i have some kinda seperator for diferent function tests?
 def test_find_file_setup_semi_automated() -> None:
-    python_file_snippet = ['text text', 'setup code', 'title Title Semi-automated']
-    iterated_snipped = iter(python_file_snippet)
+    python_file_snippet = """
+    ID: A-1234
+    Title: Semi-automated: Blood Pump
+    Description: for adapting the blood rate.
+    Author: L-1234
+    Related manual test case: 1111-22222:333333
+    Setup: Treatment
+    Initial estimate: 00:15:00
+    """
+    snippet = python_file_snippet.split('\n')
+    iterated_snipped = iter(snippet)
     setup = find_file_setup(iterated_snipped)
     expected_result = 'semi-automated'
     assert setup == expected_result, f'Expected to get {expected_result}'
 
 def test_find_file_setup_semi_automated_uppercase() -> None:
-    python_file_snippet = ['text text', 'setup code', 'TITLE TITLE Semi-auTOMAted']
-    iterated_snipped = iter(python_file_snippet)
+    python_file_snippet = """
+    ID: A-1234
+    TITLE: Semi-autoMATED: Blood Pump
+    Description: for adapting the blood rate.
+    Author: L-1234
+    Related manual test case: 1111-22222:333333
+    Setup: Treatment
+    Initial estimate: 00:15:00
+    """
+    snippet = python_file_snippet.split('\n')
+    iterated_snipped = iter(snippet)
     setup = find_file_setup(iterated_snipped)
     expected_result = 'semi-automated'
     assert setup == expected_result, f'Expected to get {expected_result}'
 
 def test_find_file_setup_unknown() -> None:
-    python_file_snippet = ['text text', 'setup code', 'TITLE TITLE']
-    iterated_snipped = iter(python_file_snippet)
+    python_file_snippet = """
+    ID: A-1234
+    Title: Blood Pump
+    Description: for adapting the blood rate.
+    Author: L-1234
+    Related manual test case: 1111-22222:333333
+    Initial estimate: 00:15:00
+    """
+    snippet = python_file_snippet.split('\n')
+    iterated_snipped = iter(snippet)
     setup = find_file_setup(iterated_snipped)
     expected_result = 'unknown'
     assert setup == expected_result, f'Expected to get {expected_result}'
 
 def test_find_file_setup_setup() -> None:
-    python_file_snippet = ['text text', 'setup: code', 'TITLE TITLE']
-    iterated_snipped = iter(python_file_snippet)
+    python_file_snippet = """
+    ID: A-1234
+    Title: Blood Pump
+    Description: for adapting the blood rate.
+    Author: L-1234
+    Related manual test case: 1111-22222:333333
+    Setup: Treatment
+    Initial estimate: 00:15:00
+    """
+    snippet = python_file_snippet.split('\n')
+    iterated_snipped = iter(snippet)
     setup = find_file_setup(iterated_snipped)
-    expected_result = 'code'
+    expected_result = 'treatment'
     assert setup == expected_result, f'Expected to get {expected_result}'
-# more stuff similar to -bibag.... but also what if it's supposed to be like that? 
 #what if first line is setup:... next is semi-automated? does it supposed to go to setup?
 
 def test_write_to_xml() -> None: #need to fix test
